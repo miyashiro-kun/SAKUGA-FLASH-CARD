@@ -304,9 +304,8 @@ const CARDS = [
   { num: '慣れる',       tag: 'nareru',       note: 'なれる',         arti: 'terbiasa' },
   { num: '似る',         tag: 'niru',         note: 'にる',           arti: 'mirip; menyerupai' },
   { num: '逃げる',       tag: 'nigeru',       note: 'にげる',         arti: 'melarikan diri; kabur' },
-  { num: '日記',         tag: 'nikki',        note: 'にっき',         arti: 'buku harian; jurnal' },
-  { num: 'ぬぐ',         tag: 'nugu',         note: 'ぬぐ',
-   
+  { num: '日記',         tag: 'nikki',        note: 'にっき',         arti: 'buku harian; jurnal' }
+];
 
 const UNIQUE_CARDS = Array.from(
   new Map(CARDS.map((item) => [`${item.num}|${item.note}`, item])).values()
