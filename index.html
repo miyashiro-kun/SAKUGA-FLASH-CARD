@@ -1,23 +1,49 @@
 <!doctype html>
-<html lang="en">
+<html lang="id">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sakuga Swipe Card Deck</title>
+<title>Sakuga Segmented Tabs — N5 N4 N3 N2</title>
 <style>
   :root { --page: #ffffff; --text: #1d1a4a; --mute: #8580b0; }
   * { box-sizing: border-box; }
-  html, body {
+  html { overflow-x: clip; background: var(--page); }
+  body {
     margin: 0;
-    width: 100%;
-    height: 100dvh;
-    overflow: hidden;
+    min-height: 100vh;
+    min-height: 100dvh;
     background: var(--page);
     color: var(--text);
     font: 15px/1.45 -apple-system, "Helvetica Neue", "Segoe UI", sans-serif;
+    overflow-x: clip;
   }
-  body { display: grid; place-items: center; }
-  main { width: 100%; height: 100%; display: grid; place-items: center; }
+  main {
+    width: min(860px, 100vw - 32px);
+    min-height: 100vh;
+    min-height: 100dvh;
+    margin: 0 auto;
+    padding-top: 28px;
+    padding-bottom: 32px;
+    display: flex;
+    flex-direction: column;
+  }
+  .tab-bar-wrap {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding-bottom: 20px;
+    flex-shrink: 0;
+  }
+  .tab-panel {
+    display: none;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  .tab-panel.is-active {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
   .stage {
     width: 100%;
     height: 100%;
@@ -29,16 +55,48 @@
 </head>
 <body>
 <main>
-  <div class="stage">
-    <sakuga-swipe-deck id="el"></sakuga-swipe-deck>
+  <div class="tab-bar-wrap">
+    <sakuga-segmented id="el" options="N5,N4,N3,N2"></sakuga-segmented>
+  </div>
+
+  <div class="tab-panel is-active" data-tab="N5">
+    <div class="stage">
+      <sakuga-swipe-deck id="deck-n5"></sakuga-swipe-deck>
+    </div>
+  </div>
+
+  <div class="tab-panel" data-tab="N4">
+    <!-- Konten tab N4 di sini -->
+  </div>
+
+  <div class="tab-panel" data-tab="N3">
+    <!-- Konten tab N3 di sini -->
+  </div>
+
+  <div class="tab-panel" data-tab="N2">
+    <!-- Konten tab N2 di sini -->
   </div>
 </main>
+<script src="segmented_2.js"></script>
 <script src="swipe-deck.js"></script>
 <script>
-const Q = new URLSearchParams(location.search), el = document.getElementById('el');
+const Q = new URLSearchParams(location.search);
 if (Q.get('embed') === '1') document.documentElement.classList.add('embed');
-el.addEventListener('swipe', (e) => {
-  console.log(`Swiped ${e.detail?.dir > 0 ? "right" : "left"}`);
+
+const segEl = document.getElementById('el');
+const panels = [...document.querySelectorAll('.tab-panel')];
+const deckN5 = document.getElementById('deck-n5');
+
+function setTab(val) {
+  panels.forEach((p) => {
+    p.classList.toggle('is-active', p.dataset.tab === val);
+  });
+}
+
+segEl.addEventListener('change', (e) => setTab(e.detail?.value));
+
+deckN5.addEventListener('swipe', (e) => {
+  console.log(`Swiped ${e.detail?.dir > 0 ? 'right' : 'left'}`);
 });
 </script>
 </body>
