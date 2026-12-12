@@ -613,22 +613,57 @@ const CARDS = [
 
 class SakugaSwipeDeck extends fx.Base {
   static css = `
-    :host { display: inline-block; width: 100%;height: 100%; }
-    .wrap { display: flex; flex-direction: column; align-items: center; gap: 14px; user-select: none; -webkit-user-select: none; }
-    .deck { position: relative; width: 80%; height: 258px; }
-    .card { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 18px; border: var(--sk-bw) solid var(--sk-ink); border-radius: 18px; background: var(--sk-card); color: var(--sk-ink); box-shadow: 5px 6px 0 var(--sk-soft); will-change: transform; }
-    .card.back2 { transform: translate(0, 14px) scale(.92); z-index: 1; opacity: .95; }
-    .card.back1 { transform: translate(0, 7px) scale(.96); z-index: 2; }
-    .card.top { z-index: 3; cursor: grab; touch-action: none; }
-    .card.top:active { cursor: grabbing; }
-    .card.fly { z-index: 5; pointer-events: none; display: none; }
-    .num { font: 900 42px/1.1 -apple-system, "Segoe UI", system-ui, sans-serif; color: var(--sk-ink); }
-    .tag { padding: 3px 10px; border: 2px solid var(--sk-ink); border-radius: 999px; background: var(--sk-soft); font: 800 14.5px/1.1 -apple-system, "Segoe UI", system-ui, sans-serif; color: var(--sk-ink); }
-    .note { margin-top: 4px; font: 600 12px/1.2 -apple-system, "Segoe UI", system-ui, sans-serif; color: var(--sk-dim); text-align: center; }
-    .btns { display: flex; gap: 8px; }
-    .btns button { padding: 6px 13px; border: 2.2px solid var(--sk-ink); border-radius: 10px; background: var(--sk-card); color: var(--sk-ink); font: 800 12.5px/1 -apple-system, "Segoe UI", system-ui, sans-serif; cursor: pointer; }
-    .btns button:hover { background: #efeeff; }
-  `;
+  :host {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+  }
+  .wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .deck {
+    position: relative;
+    width: 60vw;
+    height: 60vh;
+    height: 60dvh;
+  }
+  .card {
+    box-sizing: border-box;
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 24px;
+    border: var(--sk-bw) solid var(--sk-ink);
+    border-radius: 24px;
+    background: var(--sk-card);
+    color: var(--sk-ink);
+    box-shadow: 5px 6px 0 var(--sk-soft);
+    will-change: transform;
+  }
+  .card.back2 { transform: translate(0, 14px) scale(.92); z-index: 1; opacity: .95; }
+  .card.back1 { transform: translate(0, 7px) scale(.96); z-index: 2; }
+  .card.top { z-index: 3; cursor: grab; touch-action: none; }
+  .card.top:active { cursor: grabbing; }
+  .card.fly { z-index: 5; pointer-events: none; display: none; }
+  .num { font: 900 42px/1.1 -apple-system, "Segoe UI", system-ui, sans-serif; color: var(--sk-ink); text-align: center; }
+  .tag { padding: 4px 12px; border: 2px solid var(--sk-ink); border-radius: 999px; background: var(--sk-soft); font: 800 15px/1.1 -apple-system, "Segoe UI", system-ui, sans-serif; color: var(--sk-ink); }
+  .note { margin-top: 4px; font: 600 13px/1.2 -apple-system, "Segoe UI", system-ui, sans-serif; color: var(--sk-dim); text-align: center; }
+  .btns { display: flex; gap: 10px; z-index: 10; }
+  .btns button { padding: 8px 16px; border: 2.2px solid var(--sk-ink); border-radius: 10px; background: var(--sk-card); color: var(--sk-ink); font: 800 13px/1 -apple-system, "Segoe UI", system-ui, sans-serif; cursor: pointer; }
+  .btns button:hover { background: #efeeff; }
+`;
 
   render() {
     return `<div class="wrap">
@@ -639,8 +674,8 @@ class SakugaSwipeDeck extends fx.Base {
         <div class="card fly" aria-hidden="true"></div>
       </div>
       <div class="btns">
-        <button type="button" data-dir="-1">← Flick left</button>
-        <button type="button" data-dir="1">Flick right →</button>
+        <button type="button" data-dir="-1">← Geser Kiri</button>
+        <button type="button" data-dir="1">Geser Kanan →</button>
       </div>
     </div>`;
   }
