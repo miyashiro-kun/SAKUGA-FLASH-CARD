@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="https://cdn.jsdelivr.net/npm/@withicons/classes@latest/dist/with-loader.js" defer></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@withicons/motion@latest/dist/motion.css">
-<title>Sakuga Segmented Tabs — N5 N4 N3 N2</title>
+<title>Sakuga Segmented Tabs — Manga Slash Style</title>
 <style>
-  :root { 
-    --page: #ffffff; 
-    --text: #1d1a4a; 
-    --mute: #8580b0; 
-    /* Kurva pegas (spring-like) khas animasi Sakuga */
-    --sakuga-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  :root {
+    --page: #ffffff;
+    --text: #1d1a4a;
+    --ink: #1d1a4a;
+    --mute: #8580b0;
+    --manga-cut: cubic-bezier(0.19, 1, 0.22, 1);
   }
   * { box-sizing: border-box; }
   html { overflow-x: clip; background: var(--page); }
@@ -41,16 +41,16 @@
     align-items: center;
     padding-bottom: 20px;
     flex-shrink: 0;
-    z-index: 10;
+    z-index: 25;
   }
 
-  /* Wadah relatif agar panel bisa bertumpuk saat transisi */
   .panels-viewport {
     position: relative;
     flex: 1 1 auto;
     min-height: 0;
     display: grid;
     grid-template-areas: "stack";
+    overflow: clip;
   }
 
   .tab-panel {
@@ -61,44 +61,57 @@
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
-    transform: scale(0.95);
-    filter: blur(4px);
-    transition: 
-      transform 0.45s var(--sakuga-ease),
-      opacity 0.35s ease,
-      filter 0.35s ease,
-      visibility 0.45s;
-    will-change: transform, opacity, filter;
+    will-change: transform, opacity, clip-path;
   }
 
-  /* State ketika tab aktif */
   .tab-panel.is-active {
     opacity: 1;
     visibility: visible;
     pointer-events: auto;
-    transform: translateX(0) scale(1) rotate(0deg);
-    filter: blur(0px);
+    transform: translate3d(0, 0, 0);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
     z-index: 2;
   }
 
-  /* Posisi awal sebelum masuk & posisi akhir saat keluar (Maju: N5 -> N4) */
-  .tab-panel.enter-from-right {
-    transform: translateX(60px) scale(0.94) rotate(1.5deg);
-  }
-  .tab-panel.exit-to-left {
-    transform: translateX(-60px) scale(0.94) rotate(-1.5deg);
-    opacity: 0;
-    z-index: 1;
+  /* Transisi Manga Slash: menyapu diagonal dari kanan (maju) */
+.tab-panel.manga-enter-forward {
+    opacity: 1;
+    visibility: visible;
+    z-index: 3;
+    animation: mangaSlashForward 0.88s var(--manga-cut) forwards;
   }
 
-  /* Posisi awal sebelum masuk & posisi akhir saat keluar (Mundur: N4 -> N5) */
-  .tab-panel.enter-from-left {
-    transform: translateX(-60px) scale(0.94) rotate(-1.5deg);
+  /* Transisi Manga Slash: menyapu diagonal dari kiri (mundur) */
+ 
+
+  @keyframes mangaSlashForward {
+    0% {
+      clip-path: polygon(115% 0, 130% 0, 100% 100%, 85% 100%);
+      transform: translate3d(42px, 0, 0);
+    }
+    100% {
+      clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+      transform: translate3d(0, 0, 0);
+    }
   }
-  .tab-panel.exit-to-right {
-    transform: translateX(60px) scale(0.94) rotate(1.5deg);
-    opacity: 0;
-    z-index: 1;
+
+  /* Transisi Manga Slash: menyapu diagonal dari kiri (mundur) */
+ .tab-panel.manga-enter-backward {
+    opacity: 1;
+    visibility: visible;
+    z-index: 3;
+    animation: mangaSlashBackward 0.88s var(--manga-cut) forwards;
+  }
+
+  @keyframes mangaSlashBackward {
+    0% {
+      clip-path: polygon(-30% 0, -15% 0, 15% 100%, 0 100%);
+      transform: translate3d(-42px, 0, 0);
+    }
+    100% {
+      clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+      transform: translate3d(0, 0, 0);
+    }
   }
 
   .stage {
@@ -108,6 +121,96 @@
     align-items: center;
     justify-content: center;
   }
+
+  /* =========================================
+     MANGA CUT OVERLAY (BILAH TINTA + SCREENTONE)
+     ========================================= */
+  #manga-cut-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 15;
+    overflow: hidden;
+  }
+
+.manga-blade {
+    position: absolute;
+    top: -12%;
+    bottom: -12%;
+    width: 110px;
+    background: var(--ink);
+    transform: skewX(-16deg) translate3d(var(--start-x), 0, 0);
+    will-change: transform;
+    animation: bladeSweep 0.88s var(--manga-cut) forwards;
+  }
+
+  .manga-blade::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 240px;
+    background-image:
+      radial-gradient(var(--ink) 2.2px, transparent 2.3px),
+      radial-gradient(var(--ink) 1.5px, transparent 1.6px);
+    background-size: 9px 9px, 9px 9px;
+    background-position: 0 0, 4.5px 4.5px;
+  }
+
+  .manga-blade.to-left {
+    --start-x: 1200px;
+  }
+  .manga-blade.to-left::after {
+    left: 100%;
+    -webkit-mask-image: linear-gradient(to right, #000 0%, rgba(0, 0, 0, 0.7) 40%, transparent 100%);
+    mask-image: linear-gradient(to right, #000 0%, rgba(0, 0, 0, 0.7) 40%, transparent 100%);
+  }
+
+  .manga-blade.to-right {
+    --start-x: -1200px;
+  }
+  .manga-blade.to-right::after {
+    right: 100%;
+    -webkit-mask-image: linear-gradient(to left, #000 0%, rgba(0, 0, 0, 0.7) 40%, transparent 100%);
+    mask-image: linear-gradient(to left, #000 0%, rgba(0, 0, 0, 0.7) 40%, transparent 100%);
+  }
+
+  @keyframes bladeSweep {
+    0% {
+      transform: skewX(-16deg) translate3d(var(--start-x), 0, 0);
+    }
+    100% {
+      transform: skewX(-16deg) translate3d(calc(var(--start-x) * -1), 0, 0);
+    }
+  }
+
+.manga-speedlines {
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      90deg,
+      transparent 0 26px,
+      rgba(29, 26, 74, 0.16) 19px 11px
+    );
+    transform: skewX(-16deg);
+    opacity: 1;
+    will-change: transform, opacity;
+    animation: speedlineFlash 0.42s var(--manga-cut) forwards;
+  }
+
+  @keyframes speedlineFlash {
+    0% {
+      opacity: 1;
+      transform: skewX(-16deg) translate3d(var(--line-dir), 0, 0);
+    }
+    55% {
+      opacity: 0.7;
+    }
+    100% {
+      opacity: 0;
+      transform: skewX(-16deg) translate3d(0, 0, 0);
+    }
+  }
 </style>
 </head>
 <body>
@@ -116,7 +219,9 @@
     <sakuga-segmented id="el" options="N5,N4,N3,N2"></sakuga-segmented>
   </div>
 
-  <div class="panels-viewport">
+  <div class="panels-viewport" id="viewport">
+    <div id="manga-cut-overlay"></div>
+
     <div class="tab-panel is-active" data-tab="N5">
       <div class="stage">
         <n5-deck id="deck-n5"></n5-deck>
@@ -147,47 +252,57 @@ const Q = new URLSearchParams(location.search);
 if (Q.get('embed') === '1') document.documentElement.classList.add('embed');
 
 const segEl = document.getElementById('el');
+const overlay = document.getElementById('manga-cut-overlay');
 const panels = [...document.querySelectorAll('.tab-panel')];
-const deckN5 = document.getElementById('deck-n5'); // Perbaikan ID
+const deckN5 = document.getElementById('deck-n5');
 
-// Urutan tab untuk mendeteksi arah (maju atau mundur)
 const tabOrder = ['N5', 'N4', 'N3', 'N2'];
 let currentTab = 'N5';
+let transitionTimer = null;
+
+function triggerMangaCut(isForward) {
+  overlay.innerHTML = '';
+
+  const lines = document.createElement('div');
+  lines.className = 'manga-speedlines';
+  lines.style.setProperty('--line-dir', isForward ? '90px' : '-90px');
+  overlay.appendChild(lines);
+
+  const blade = document.createElement('div');
+  blade.className = `manga-blade ${isForward ? 'to-left' : 'to-right'}`;
+  overlay.appendChild(blade);
+}
 
 function setTab(nextVal) {
   if (!nextVal || nextVal === currentTab) return;
 
   const prevIndex = tabOrder.indexOf(currentTab);
   const nextIndex = tabOrder.indexOf(nextVal);
-  const isForward = nextIndex > prevIndex; // true jika N5 -> N4, false jika N4 -> N5
+  const isForward = nextIndex >= prevIndex;
 
-  const prevPanel = panels.find(p => p.dataset.tab === currentTab);
-  const nextPanel = panels.find(p => p.dataset.tab === nextVal);
+  clearTimeout(transitionTimer);
+  triggerMangaCut(isForward);
 
-  if (!nextPanel) return;
-
-  // 1. Bersihkan class animasi lama pada semua panel
-  panels.forEach(p => {
-    p.classList.remove('enter-from-right', 'enter-from-left', 'exit-to-left', 'exit-to-right');
+  panels.forEach((p) => {
+    p.classList.remove('manga-enter-forward', 'manga-enter-backward');
+    if (p.dataset.tab !== nextVal) {
+      p.classList.remove('is-active');
+    }
   });
 
-  // 2. Siapkan posisi awal panel baru tanpa transisi (instant)
-  nextPanel.style.transition = 'none';
-  nextPanel.classList.add(isForward ? 'enter-from-right' : 'enter-from-left');
-  
-  // Paksa browser me-render posisi awal (reflow)
-  void nextPanel.offsetWidth;
-
-  // 3. Kembalikan transisi & jalankan animasi masuk/keluar secara bersamaan
-  nextPanel.style.transition = '';
-  
-  if (prevPanel) {
-    prevPanel.classList.remove('is-active');
-    prevPanel.classList.add(isForward ? 'exit-to-left' : 'exit-to-right');
+  const nextPanel = panels.find((p) => p.dataset.tab === nextVal);
+  if (nextPanel) {
+    nextPanel.classList.add('is-active');
+    void nextPanel.offsetWidth;
+    nextPanel.classList.add(isForward ? 'manga-enter-forward' : 'manga-enter-backward');
   }
 
-  nextPanel.classList.remove('enter-from-right', 'enter-from-left');
-  nextPanel.classList.add('is-active');
+  transitionTimer = setTimeout(() => {
+    overlay.innerHTML = '';
+    panels.forEach((p) => {
+      p.classList.remove('manga-enter-forward', 'manga-enter-backward');
+    });
+  }, 960);
 
   currentTab = nextVal;
 }
