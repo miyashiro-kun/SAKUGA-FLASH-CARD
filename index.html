@@ -61,12 +61,14 @@
 
   <div class="tab-panel is-active" data-tab="N5">
     <div class="stage">
-      <sakuga-swipe-deck id="deck-n5"></sakuga-swipe-deck>
+      <n5-deck id="deck-n5"></n5-deck>
     </div>
   </div>
 
   <div class="tab-panel" data-tab="N4">
-    <!-- Konten tab N4 di sini -->
+    <div class="stage">
+      <n5-deck id="deck-n4"></n4-deck>
+    </div>
   </div>
 
   <div class="tab-panel" data-tab="N3">
@@ -85,7 +87,7 @@ if (Q.get('embed') === '1') document.documentElement.classList.add('embed');
 
 const segEl = document.getElementById('el');
 const panels = [...document.querySelectorAll('.tab-panel')];
-const deckN5 = document.getElementById('deck-n5');
+const deckN5 = document.getElementById('');
 
 function setTab(val) {
   panels.forEach((p) => {
