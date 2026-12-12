@@ -722,7 +722,7 @@ class SakugaSwipeDeck extends fx.Base {
       <div class="tts-bar" role="group" aria-label="Pilih Suara TTS">
         <button type="button" data-voice="female" class="active">♀ Perempuan</button>
         <button type="button" data-voice="male">♂ Laki-laki</button>
-        <button type="button" data-voice="off"><i class="with with-mic-2 with-glass">Mati</i> </button>
+        <button type="button" data-voice="off"><i class="with with-microphone-off with-glass wm wm-hover wm-p-swivel wm-3d" style="--wm-k: 0.7; --wm-dur: 0.7s"></i>Mute</button>
       </div>
       <form class="search-bar" role="search">
         <input type="search" class="search-input" placeholder="Cari romaji atau arti..." aria-label="Cari kosakata" />
