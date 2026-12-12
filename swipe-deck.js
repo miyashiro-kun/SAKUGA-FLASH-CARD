@@ -611,6 +611,33 @@ const CARDS = [
   { num: '刺す',         tag: 'sasu',            note: 'さす',             arti: 'menusukkan' },
 ];
 
+const UNIQUE_CARDS = Array.from(
+  new Map(CARDS.map((item) => [`${item.num}|${item.note}`, item])).values()
+);
+
+function findCardIndexByQuery(cards, rawQuery) {
+  const query = String(rawQuery ?? '').trim().toLowerCase();
+  if (!query || !Array.isArray(cards)) return -1;
+
+  const fields = ['tag', 'arti'];
+
+  const exactIdx = cards.findIndex((card) => {
+    const tag = String(card.tag ?? '').trim().toLowerCase();
+    if (tag === query) return true;
+
+    const meanings = String(card.arti ?? '')
+      .toLowerCase()
+      .split(';')
+      .map((s) => s.trim());
+    return meanings.includes(query);
+  });
+  if (exactIdx !== -1) return exactIdx;
+
+  return cards.findIndex((card) =>
+    fields.some((k) => String(card[k] ?? '').toLowerCase().includes(query))
+  );
+}
+
 class SakugaSwipeDeck extends fx.Base {
   static css = `
   :host {
@@ -648,6 +675,40 @@ class SakugaSwipeDeck extends fx.Base {
   .tts-bar button.active {
     background: var(--sk-ink);
     color: #ffffff;
+  }
+  .search-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 60vw;
+    max-width: 380px;
+    z-index: 10;
+  }
+  .search-bar input {
+    flex: 1;
+    min-width: 0;
+    padding: 7px 12px;
+    border: 2px solid var(--sk-ink);
+    border-radius: 999px;
+    background: var(--sk-card);
+    color: var(--sk-ink);
+    font: 600 12px/1.2 -apple-system, "Segoe UI", system-ui, sans-serif;
+  }
+  .search-bar button {
+    padding: 7px 13px;
+    border: 2px solid var(--sk-ink);
+    border-radius: 999px;
+    background: var(--sk-soft);
+    color: var(--sk-ink);
+    font: 800 12px/1 -apple-system, "Segoe UI", system-ui, sans-serif;
+    cursor: pointer;
+  }
+  .search-bar button:hover {
+    background: #efeeff;
+  }
+  .counter {
+    font: 700 11px/1 -apple-system, "Segoe UI", system-ui, sans-serif;
+    color: var(--sk-dim);
   }
   .deck {
     position: relative;
@@ -710,6 +771,11 @@ class SakugaSwipeDeck extends fx.Base {
         <button type="button" data-voice="male">♂ Laki-laki</button>
         <button type="button" data-voice="off">🔇 Mati</button>
       </div>
+      <form class="search-bar" role="search">
+        <input type="search" class="search-input" placeholder="Cari romaji atau arti..." aria-label="Cari kosakata" />
+        <button type="submit">Cari</button>
+      </form>
+      <div class="counter" aria-live="polite">1 / ${UNIQUE_CARDS.length}</div>
       <div class="deck" part="deck">
         <div class="card back2"></div>
         <div class="card back1"></div>
@@ -728,6 +794,7 @@ class SakugaSwipeDeck extends fx.Base {
     this.cB1 = this.$('.card.back1');
     this.cB2 = this.$('.card.back2');
     this.cFly = this.$('.card.fly');
+    this.counterEl = this.$('.counter');
     this.back = this.backLayer();
     this.idx = 0;
     this.voiceGender = 'female';
@@ -741,6 +808,24 @@ class SakugaSwipeDeck extends fx.Base {
 
     this.initTTS();
     this.paintCards();
+
+    const searchForm = this.$('.search-bar');
+    const searchInput = this.$('.search-input');
+    searchForm?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const targetIdx = findCardIndexByQuery(UNIQUE_CARDS, searchInput.value);
+      if (targetIdx !== -1) {
+        this.idx = targetIdx;
+        this.paintCards();
+        this.speakCurrent();
+        this.x.x = 0; this.x.v = 0; this.x.to = 0;
+        this.sc.x = 0.92; this.sc.v = 2.6; this.sc.to = 1;
+        this.emit('search', { index: this.idx, card: UNIQUE_CARDS[this.idx] });
+      } else {
+        this.x.v = 140;
+        wob(at(this.cTop).x, at(this.cTop).y, { dir: 1, r: 12, life: 0.3 });
+      }
+    });
 
     this.$$('.tts-bar button').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -814,7 +899,7 @@ class SakugaSwipeDeck extends fx.Base {
     if (!('speechSynthesis' in window)) return;
     if (this.voiceGender === 'off' && !force) return;
 
-    const card = CARDS[this.idx % CARDS.length];
+    const card = UNIQUE_CARDS[this.idx % UNIQUE_CARDS.length];
     window.speechSynthesis.cancel();
 
     const utter = new SpeechSynthesisUtterance(card.note);
@@ -847,14 +932,19 @@ class SakugaSwipeDeck extends fx.Base {
   }
 
   paintCards() {
-    this.paintCard(this.cTop, CARDS[this.idx % CARDS.length], true);
-    this.paintCard(this.cB1, CARDS[(this.idx + 1) % CARDS.length], false);
-    this.paintCard(this.cB2, CARDS[(this.idx + 2) % CARDS.length], false);
+    const len = UNIQUE_CARDS.length;
+    this.paintCard(this.cTop, UNIQUE_CARDS[this.idx % len], true);
+    this.paintCard(this.cB1, UNIQUE_CARDS[(this.idx + 1) % len], false);
+    this.paintCard(this.cB2, UNIQUE_CARDS[(this.idx + 2) % len], false);
+    if (this.counterEl) {
+      this.counterEl.textContent = `${(this.idx % len) + 1} / ${len}`;
+    }
   }
 
   flick(dir = 1) {
+    const len = UNIQUE_CARDS.length;
     const c = at(this.cTop);
-    this.paintCard(this.cFly, CARDS[this.idx % CARDS.length], false);
+    this.paintCard(this.cFly, UNIQUE_CARDS[this.idx % len], false);
     this.cFly.style.display = 'flex';
     this.fly = { t: 0, life: 0.24, dir, x0: this.x.x };
 
@@ -865,7 +955,7 @@ class SakugaSwipeDeck extends fx.Base {
     ticks(c.x + dir * (c.w * 0.62), c.y + c.h * 0.44, { dir: dir > 0 ? 0.55 : 2.6, n: 2, r: 6, len: 12, life: 0.28 });
     sfx('hyun', c.x + dir * 20, c.y - c.h / 2 - 46, { size: 128, rot: dir > 0 ? -0.14 : 0.14, life: 0.38 });
 
-    this.idx = (this.idx + 1) % CARDS.length;
+    this.idx = (this.idx + 1) % len;
     this.paintCards();
     this.speakCurrent();
 
@@ -877,7 +967,7 @@ class SakugaSwipeDeck extends fx.Base {
       wob(nc.x + nc.w / 2 + 10, nc.y, { dir: 1, r: 14, life: 0.35 });
       puff(nc.x - dir * (nc.w * 0.42), nc.y + nc.h * 0.42, { size: 8, n: 3, vx: -dir * 18, vy: 8, life: 0.55 });
     });
-    this.emit('swipe', { dir, index: this.idx, card: CARDS[this.idx] });
+    this.emit('swipe', { dir, index: this.idx, card: UNIQUE_CARDS[this.idx] });
   }
 
   frame(dt) {
@@ -955,6 +1045,19 @@ const VARS = '--sk-card:#fff;--sk-ink:#1d1a4a;--sk-dim:#7e79a8;--sk-soft:#b8b3ff
 const pageCss = `:where(:root){${VARS}}
 canvas.sakuga-fx{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:2147483000}`;
 document.head.append(Object.assign(document.createElement('style'), { textContent: pageCss }));
+
+function findCardIndexByQuery(cards, rawQuery) {
+  const query = String(rawQuery ?? '').trim().toLowerCase();
+  if (!query || !Array.isArray(cards)) return -1;
+
+  return cards.findIndex((card) => {
+    if (!card) return false;
+    if (typeof card === 'string') return card.toLowerCase().includes(query);
+    return ['num', 'tag', 'note', 'arti'].some((k) =>
+      String(card[k] ?? '').toLowerCase().includes(query)
+    );
+  });
+}
 
 function applyTune() {
   const root = document.documentElement.style;
