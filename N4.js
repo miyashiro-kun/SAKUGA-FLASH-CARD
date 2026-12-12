@@ -724,7 +724,7 @@ class SakugaSwipeDeck extends fx.Base {
       <div class="tts-bar" role="group" aria-label="Pilih Suara TTS">
         <button type="button" data-voice="female" class="active">♀ Perempuan</button>
         <button type="button" data-voice="male">♂ Laki-laki</button>
-        <button type="button" data-voice="off">🔇 Mati</button>
+        <button type="button" data-voice="off"><i class="with with-music-off with-glass wm wm-hover wm-p-swivel wm-3d" style="--wm-k: 0.6">Mute</i></button>
       </div>
       <form class="search-bar" role="search">
         <input type="search" class="search-input" placeholder="Cari romaji atau arti..." aria-label="Cari kosakata" />
@@ -882,7 +882,9 @@ class SakugaSwipeDeck extends fx.Base {
   }
 
   paintCard(el, card, isTop = false) {
-    const speaker = isTop ? `<button type="button" class="speak-btn" title="Putar suara" aria-label="Putar suara">🔊</button>` : '';
+    const speaker = isTop ? `<button type="button" class="speak-btn" title="Putar suara" aria-label="Putar suara"><i class="with with-ear with-glass wm wm-hover wm-p-lift wm-3d" style="--wm-k: 0.25; --wm-dur: 2.6s"></i>
+<!-- plays on hover. To play when a parent is hovered or focused, give that button or link class="wm-trigger".
+     Touch screens: tapping a button or link with class="wm-trigger" plays it (a bare <i> never gets :hover on iOS), or use the JS runtime: motion() from @withicons/motion --></button>` : '';
     el.innerHTML = `${speaker}<div class="num">${esc(card.num)}</div><div class="tag">${esc(card.tag)}</div><div class="note">${esc(card.note)}</div><div class="note">${esc(card.arti)}</div>`;
   }
 
