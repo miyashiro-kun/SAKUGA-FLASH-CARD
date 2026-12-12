@@ -949,7 +949,7 @@ class SakugaSwipeDeck extends fx.Base {
     }
   }
 }
-fx.define('sakuga-swipe-deck', SakugaSwipeDeck);
+fx.define('n5-deck', SakugaSwipeDeck);
 }
 // >>> sakuga core (copied from core.js by tools/build.mjs — do not edit between these markers)
 // Sakuga VFX v2 Core: springs, front & back canvas layers, expanded 2D anime FX primitives, and brushed katakana lettering.
