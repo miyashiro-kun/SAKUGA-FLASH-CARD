@@ -4,10 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="https://cdn.jsdelivr.net/npm/@withicons/classes@latest/dist/with-loader.js" defer></script>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@withicons/motion@latest/dist/motion.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@withicons/motion@latest/dist/motion.css">
 <title>Sakuga Segmented Tabs — N5 N4 N3 N2</title>
 <style>
-  :root { --page: #ffffff; --text: #1d1a4a; --mute: #8580b0; }
+  :root { 
+    --page: #ffffff; 
+    --text: #1d1a4a; 
+    --mute: #8580b0; 
+    /* Kurva pegas (spring-like) khas animasi Sakuga */
+    --sakuga-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
   * { box-sizing: border-box; }
   html { overflow-x: clip; background: var(--page); }
   body {
@@ -35,17 +41,66 @@
     align-items: center;
     padding-bottom: 20px;
     flex-shrink: 0;
+    z-index: 10;
   }
-  .tab-panel {
-    display: none;
+
+  /* Wadah relatif agar panel bisa bertumpuk saat transisi */
+  .panels-viewport {
+    position: relative;
     flex: 1 1 auto;
     min-height: 0;
+    display: grid;
+    grid-template-areas: "stack";
   }
-  .tab-panel.is-active {
+
+  .tab-panel {
+    grid-area: stack;
     display: flex;
     align-items: center;
     justify-content: center;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: scale(0.95);
+    filter: blur(4px);
+    transition: 
+      transform 0.45s var(--sakuga-ease),
+      opacity 0.35s ease,
+      filter 0.35s ease,
+      visibility 0.45s;
+    will-change: transform, opacity, filter;
   }
+
+  /* State ketika tab aktif */
+  .tab-panel.is-active {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateX(0) scale(1) rotate(0deg);
+    filter: blur(0px);
+    z-index: 2;
+  }
+
+  /* Posisi awal sebelum masuk & posisi akhir saat keluar (Maju: N5 -> N4) */
+  .tab-panel.enter-from-right {
+    transform: translateX(60px) scale(0.94) rotate(1.5deg);
+  }
+  .tab-panel.exit-to-left {
+    transform: translateX(-60px) scale(0.94) rotate(-1.5deg);
+    opacity: 0;
+    z-index: 1;
+  }
+
+  /* Posisi awal sebelum masuk & posisi akhir saat keluar (Mundur: N4 -> N5) */
+  .tab-panel.enter-from-left {
+    transform: translateX(-60px) scale(0.94) rotate(-1.5deg);
+  }
+  .tab-panel.exit-to-right {
+    transform: translateX(60px) scale(0.94) rotate(1.5deg);
+    opacity: 0;
+    z-index: 1;
+  }
+
   .stage {
     width: 100%;
     height: 100%;
@@ -61,48 +116,89 @@
     <sakuga-segmented id="el" options="N5,N4,N3,N2"></sakuga-segmented>
   </div>
 
-  <div class="tab-panel is-active" data-tab="N5">
-    <div class="stage">
-      <n5-deck id="deck-n5"></n5-deck>
+  <div class="panels-viewport">
+    <div class="tab-panel is-active" data-tab="N5">
+      <div class="stage">
+        <n5-deck id="deck-n5"></n5-deck>
+      </div>
     </div>
-  </div>
 
-  <div class="tab-panel" data-tab="N4">
-    <div class="stage">
-      <n4-deck id="deck-n4"></n4-deck>
+    <div class="tab-panel" data-tab="N4">
+      <div class="stage">
+        <n4-deck id="deck-n4"></n4-deck>
+      </div>
     </div>
-  </div>
 
-  <div class="tab-panel" data-tab="N3">
-    <!-- Konten tab N3 di sini -->
-  </div>
+    <div class="tab-panel" data-tab="N3">
+      <div class="stage">Konten N3</div>
+    </div>
 
-  <div class="tab-panel" data-tab="N2">
-    <!-- Konten tab N2 di sini -->
+    <div class="tab-panel" data-tab="N2">
+      <div class="stage">Konten N2</div>
+    </div>
   </div>
 </main>
+
 <script src="segmen.js"></script>
 <script src="N5.js"></script>
-  <script src="N4.js"></script>
+<script src="N4.js"></script>
 <script>
 const Q = new URLSearchParams(location.search);
 if (Q.get('embed') === '1') document.documentElement.classList.add('embed');
 
 const segEl = document.getElementById('el');
 const panels = [...document.querySelectorAll('.tab-panel')];
-const deckN5 = document.getElementById('');
+const deckN5 = document.getElementById('deck-n5'); // Perbaikan ID
 
-function setTab(val) {
-  panels.forEach((p) => {
-    p.classList.toggle('is-active', p.dataset.tab === val);
+// Urutan tab untuk mendeteksi arah (maju atau mundur)
+const tabOrder = ['N5', 'N4', 'N3', 'N2'];
+let currentTab = 'N5';
+
+function setTab(nextVal) {
+  if (!nextVal || nextVal === currentTab) return;
+
+  const prevIndex = tabOrder.indexOf(currentTab);
+  const nextIndex = tabOrder.indexOf(nextVal);
+  const isForward = nextIndex > prevIndex; // true jika N5 -> N4, false jika N4 -> N5
+
+  const prevPanel = panels.find(p => p.dataset.tab === currentTab);
+  const nextPanel = panels.find(p => p.dataset.tab === nextVal);
+
+  if (!nextPanel) return;
+
+  // 1. Bersihkan class animasi lama pada semua panel
+  panels.forEach(p => {
+    p.classList.remove('enter-from-right', 'enter-from-left', 'exit-to-left', 'exit-to-right');
   });
+
+  // 2. Siapkan posisi awal panel baru tanpa transisi (instant)
+  nextPanel.style.transition = 'none';
+  nextPanel.classList.add(isForward ? 'enter-from-right' : 'enter-from-left');
+  
+  // Paksa browser me-render posisi awal (reflow)
+  void nextPanel.offsetWidth;
+
+  // 3. Kembalikan transisi & jalankan animasi masuk/keluar secara bersamaan
+  nextPanel.style.transition = '';
+  
+  if (prevPanel) {
+    prevPanel.classList.remove('is-active');
+    prevPanel.classList.add(isForward ? 'exit-to-left' : 'exit-to-right');
+  }
+
+  nextPanel.classList.remove('enter-from-right', 'enter-from-left');
+  nextPanel.classList.add('is-active');
+
+  currentTab = nextVal;
 }
 
 segEl.addEventListener('change', (e) => setTab(e.detail?.value));
 
-deckN5.addEventListener('swipe', (e) => {
-  console.log(`Swiped ${e.detail?.dir > 0 ? 'right' : 'left'}`);
-});
+if (deckN5) {
+  deckN5.addEventListener('swipe', (e) => {
+    console.log(`Swiped ${e.detail?.dir > 0 ? 'right' : 'left'}`);
+  });
+}
 </script>
 </body>
 </html>
