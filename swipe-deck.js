@@ -625,15 +625,37 @@ class SakugaSwipeDeck extends fx.Base {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 16px;
+    gap: 14px;
     user-select: none;
     -webkit-user-select: none;
+  }
+  .tts-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    z-index: 10;
+  }
+  .tts-bar button {
+    padding: 6px 12px;
+    border: 2px solid var(--sk-ink);
+    border-radius: 999px;
+    background: var(--sk-card);
+    color: var(--sk-ink);
+    font: 700 12px/1 -apple-system, "Segoe UI", system-ui, sans-serif;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+  .tts-bar button.active {
+    background: var(--sk-ink);
+    color: #ffffff;
   }
   .deck {
     position: relative;
     width: 60vw;
-    height: 60vh;
-    height: 60dvh;
+    max-width: 380px;
+    height: 56vh;
+    height: 56dvh;
+    max-height: 440px;
   }
   .card {
     box-sizing: border-box;
@@ -657,6 +679,22 @@ class SakugaSwipeDeck extends fx.Base {
   .card.top { z-index: 3; cursor: grab; touch-action: none; }
   .card.top:active { cursor: grabbing; }
   .card.fly { z-index: 5; pointer-events: none; display: none; }
+  .speak-btn {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    width: 36px;
+    height: 36px;
+    border: 2px solid var(--sk-ink);
+    border-radius: 50%;
+    background: var(--sk-soft);
+    color: var(--sk-ink);
+    font-size: 16px;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+  }
+  .speak-btn:hover { background: #efeeff; }
   .num { font: 900 42px/1.1 -apple-system, "Segoe UI", system-ui, sans-serif; color: var(--sk-ink); text-align: center; }
   .tag { padding: 4px 12px; border: 2px solid var(--sk-ink); border-radius: 999px; background: var(--sk-soft); font: 800 15px/1.1 -apple-system, "Segoe UI", system-ui, sans-serif; color: var(--sk-ink); }
   .note { margin-top: 4px; font: 600 13px/1.2 -apple-system, "Segoe UI", system-ui, sans-serif; color: var(--sk-dim); text-align: center; }
@@ -667,6 +705,11 @@ class SakugaSwipeDeck extends fx.Base {
 
   render() {
     return `<div class="wrap">
+      <div class="tts-bar" role="group" aria-label="Pilih Suara TTS">
+        <button type="button" data-voice="female" class="active">♀ Perempuan</button>
+        <button type="button" data-voice="male">♂ Laki-laki</button>
+        <button type="button" data-voice="off">🔇 Mati</button>
+      </div>
       <div class="deck" part="deck">
         <div class="card back2"></div>
         <div class="card back1"></div>
@@ -687,16 +730,41 @@ class SakugaSwipeDeck extends fx.Base {
     this.cFly = this.$('.card.fly');
     this.back = this.backLayer();
     this.idx = 0;
+    this.voiceGender = 'female';
+    this.jpVoices = [];
     this.x = new Spring(0, 340, 18);
     this.sc = new Spring(1, 380, 15);
     this.fly = null;
     this.dragging = false;
     this.lastX = 0;
     this.vx = 0;
+
+    this.initTTS();
     this.paintCards();
+
+    this.$$('.tts-bar button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.$$('.tts-bar button').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        this.voiceGender = btn.dataset.voice;
+        if (this.voiceGender !== 'off') {
+          this.speakCurrent();
+        } else if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+        }
+      });
+    });
+
+    this.cTop.addEventListener('click', (e) => {
+      if (e.target.closest('.speak-btn')) {
+        e.stopPropagation();
+        this.speakCurrent(true);
+      }
+    });
 
     let startX = 0;
     this.cTop.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('.speak-btn')) return;
       this.dragging = true;
       startX = this.lastX = e.clientX;
       this.vx = 0;
@@ -727,27 +795,69 @@ class SakugaSwipeDeck extends fx.Base {
     this.cTop.addEventListener('keydown', (e) => {
       if (e.key === 'ArrowRight') { e.preventDefault(); this.flick(1); }
       else if (e.key === 'ArrowLeft') { e.preventDefault(); this.flick(-1); }
+      else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); this.speakCurrent(true); }
     });
     this.$$('.btns button').forEach((b) => b.addEventListener('click', () => this.flick(+b.dataset.dir)));
   }
 
-  paintCard(el, card) {
-    el.innerHTML = `<div class="num">${esc(card.num)}</div><div class="tag">${esc(card.tag)}</div><div class="note">${esc(card.note)}</div><div class="note">${esc(card.arti)}</div>`;
+  initTTS() {
+    if (!('speechSynthesis' in window)) return;
+    const loadVoices = () => {
+      const all = window.speechSynthesis.getVoices();
+      this.jpVoices = all.filter((v) => v.lang.toLowerCase().includes('ja'));
+    };
+    loadVoices();
+    window.speechSynthesis.onvoiceschanged = loadVoices;
   }
+
+  speakCurrent(force = false) {
+    if (!('speechSynthesis' in window)) return;
+    if (this.voiceGender === 'off' && !force) return;
+
+    const card = CARDS[this.idx % CARDS.length];
+    window.speechSynthesis.cancel();
+
+    const utter = new SpeechSynthesisUtterance(card.note);
+    utter.lang = 'ja-JP';
+    utter.rate = 0.95;
+
+    const maleHints = ['ichiro', 'keita', 'naoki', 'otoya', 'male', 'man', 'daichi', 'takeshi'];
+    const femaleHints = ['haruka', 'nanami', 'ayumi', 'kyoko', 'female', 'woman', 'sayaka', 'mizuki'];
+    const gender = this.voiceGender === 'off' ? 'female' : this.voiceGender;
+
+    const hints = gender === 'male' ? maleHints : femaleHints;
+    let matchedVoice = this.jpVoices.find((v) =>
+      hints.some((h) => v.name.toLowerCase().includes(h))
+    );
+
+    if (!matchedVoice && this.jpVoices.length > 0) {
+      matchedVoice = this.jpVoices[0];
+      utter.pitch = gender === 'male' ? 0.72 : 1.15;
+    } else {
+      utter.pitch = 1.0;
+    }
+
+    if (matchedVoice) utter.voice = matchedVoice;
+    window.speechSynthesis.speak(utter);
+  }
+
+  paintCard(el, card, isTop = false) {
+    const speaker = isTop ? `<button type="button" class="speak-btn" title="Putar suara" aria-label="Putar suara">🔊</button>` : '';
+    el.innerHTML = `${speaker}<div class="num">${esc(card.num)}</div><div class="tag">${esc(card.tag)}</div><div class="note">${esc(card.note)}</div><div class="note">${esc(card.arti)}</div>`;
+  }
+
   paintCards() {
-    this.paintCard(this.cTop, CARDS[this.idx % CARDS.length]);
-    this.paintCard(this.cB1, CARDS[(this.idx + 1) % CARDS.length]);
-    this.paintCard(this.cB2, CARDS[(this.idx + 2) % CARDS.length]);
+    this.paintCard(this.cTop, CARDS[this.idx % CARDS.length], true);
+    this.paintCard(this.cB1, CARDS[(this.idx + 1) % CARDS.length], false);
+    this.paintCard(this.cB2, CARDS[(this.idx + 2) % CARDS.length], false);
   }
 
   flick(dir = 1) {
     const c = at(this.cTop);
-    // Launch the ACTUAL outgoing card cleanly with rounded corners + stretch + skew, shrinking out cleanly (zero blunt cut-off!)
-    this.paintCard(this.cFly, CARDS[this.idx % CARDS.length]);
+    this.paintCard(this.cFly, CARDS[this.idx % CARDS.length], false);
     this.cFly.style.display = 'flex';
     this.fly = { t: 0, life: 0.24, dir, x0: this.x.x };
 
-    // Jagged anime dry-brush smear fangs tearing cleanly off the exiting card's trailing edge (drawn visibly in foreground right behind the departing edge!) + twin curling wind ribbons + ヒュン!
     dryBrushFangs(c.x - dir * (c.w * 0.32), c.y, c.h * 0.92, { dir, len: 148, life: 0.24 });
     windRibbon(c.x + dir * (c.w * 0.34), c.y + 34, { len: 138, ang: dir > 0 ? -0.18 : Math.PI + 0.18, curl: dir, thick: 11, life: 0.34 });
     windRibbon(c.x - dir * (c.w * 0.56), c.y - 34, { len: 86, ang: dir > 0 ? 0.14 : Math.PI - 0.14, curl: -dir, thick: 8.5, life: 0.30, layer: this.back });
@@ -755,9 +865,10 @@ class SakugaSwipeDeck extends fx.Base {
     ticks(c.x + dir * (c.w * 0.62), c.y + c.h * 0.44, { dir: dir > 0 ? 0.55 : 2.6, n: 2, r: 6, len: 12, life: 0.28 });
     sfx('hyun', c.x + dir * 20, c.y - c.h / 2 - 46, { size: 128, rot: dir > 0 ? -0.14 : 0.14, life: 0.38 });
 
-    // Advance card cleanly and spring next card up with bounce overshoot
     this.idx = (this.idx + 1) % CARDS.length;
     this.paintCards();
+    this.speakCurrent();
+
     this.x.x = -dir * 22; this.x.v = dir * 190; this.x.to = 0;
     this.sc.x = 0.88; this.sc.v = 3.2; this.sc.to = 1;
     later(95, () => {
